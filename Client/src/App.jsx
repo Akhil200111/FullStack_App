@@ -1,24 +1,21 @@
-import './App.css'
-import axios from 'axios'
+import React from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import Login from './Pages/Login';
+import Signup from './Pages/Signup';
+import Profile from './Pages/Profile';
+import Home from './Pages/Home';
 
-function App() {
-
-  const handleClick =async () => {
-    const res =await axios.get("http://localhost:5000/api/user")
-    console.log("User info ==", res.data);
-  }
+const App = () => {
   return (
-   <div>APP
-      <div>
-        <button 
-           onClick={handleClick}
-        >
-          User Credentials
-        </button>
-      </div>
-
-   </div>
-  )
+    <BrowserRouter >
+       <Routes>
+        <Route path='/' element= {<Home/>} />
+        <Route path='/login' element= {<Login/>} />
+        <Route path='/register' element= {<Signup/>} />
+        <Route path='/profile' element= {<Profile/>} />
+       </Routes>
+    </BrowserRouter>
+  );
 }
 
-export default App
+export default App;

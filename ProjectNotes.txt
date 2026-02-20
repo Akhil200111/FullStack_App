@@ -1,0 +1,14 @@
+Authentication
+---------------
+
+JWT(json web token)
+  login -> credential verify -> generate token -> send to client(browser) -> store inside cookie
+  each request will contain this token from cookies -> with token browser will verify that user is authenticated
+
+
+Session Authentication
+         Login request -> server -> server verify and validate credential -> if credential
+         are valid user login completed + create  a sessione id and store in database -> send session id to client -> store sessionid inside cookie
+
+
+         when ever request goes to server -> session id will added along with url
