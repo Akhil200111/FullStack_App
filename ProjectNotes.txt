@@ -12,3 +12,20 @@ Session Authentication
 
 
          when ever request goes to server -> session id will added along with url
+
+
+  Advantages                           Disadvantages
+  -----------                          -------------
+  secure than jwt                     It need more storage space
+                                      
+
+Email verification by the user register time
+**********************************************
+
+create Account -->  /api/register --> create a new user in DB (email, name, verificationToken, isVerified etc...) 
+--> Send a verification url in to mail(token,)
+
+
+Email: confirm link(token) if we click the link --> open a frontend page-
+ -> will identify token from url --> match  with token of db -
+ -> if both are same --> Account verified

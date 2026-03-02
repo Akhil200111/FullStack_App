@@ -21,8 +21,10 @@ const Signup = () => {
                 const res = await axios.post('/api/register', user)
                 console.log("Account Creation Completed");
                 // setMessage(res.data.message)
-                alert(res.data) 
-                navigate('/login')
+                // alert(res.data) 
+                // navigate('/login')
+                alert("Please verify your Account : Verification Mail Send to Gmail")
+                navigate('/')
             }
 
     } catch (error) {
@@ -73,7 +75,7 @@ const Signup = () => {
               className="bg-orange-500 text-white rounded-lg p-2"
               type="submit"
             >
-              Login
+              Sign Up
             </button>
           </form>
         </div>
