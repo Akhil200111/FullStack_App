@@ -1,13 +1,16 @@
 import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
 import mongoose from "mongoose";
+import dotenv from "dotenv";
 import bcrypt, { genSalt } from "bcryptjs";
 import session from "express-session";
 import MongoStore from "connect-mongo";
+import User from "./models/User.js";
 import crypto from "crypto";
 import { error, timeStamp } from "console";
 import { sendVerificationMail } from "./utils/sendEmail.js";
+import passportConfig from "./config/myPassport.js";
+import passport from "passport";
 
 const app = express();
 dotenv.config();
@@ -24,20 +27,6 @@ const conn = mongoose
   .catch((error) => console.log("Error connection to MongoDB", error));
 
 // User Model
-const userSchema = new mongoose.Schema({
-  Name: String,
-  Email: String,
-  Password: String,
-  isVerified: {
-    type: Boolean,
-    default: false,
-  },
-  verificationToken: String,
-  verifyTokenExpiry: Date,
-  passwordResetToken: { type: String, default: "" },
-});
-
-const User = mongoose.model("User", userSchema);
 
 //   middlewares
 app.use(cors(corsOption));
@@ -60,6 +49,23 @@ app.use(
       sameSite: "lax",
       maxAge: 1000 * 60 * 60 * 24, //1day
     },
+  }),
+);
+
+// PASSPORT AUTHENTICATION
+passportConfig(app);
+
+app.get("/auth/google", 
+  passport.authenticate("google", {
+  scope: ["profile", "email"],
+})
+);
+
+app.get(
+  "/auth/google/callback",
+  passport.authenticate("google", {
+    failureRedirect: "http://localhost:5173/loginerror",
+    successRedirect: "http://localhost:5173/profile",
   }),
 );
 
@@ -94,7 +100,7 @@ app.post("/api/register", async (req, res) => {
       Email,
       Password: hashedPassword,
       verificationToken,
-      verifyTokenExpiry: Date.now() +  60 * 1000, //30min
+      verifyTokenExpiry: Date.now() + 60 * 1000, //30min
     });
     await newUser.save();
     console.log("User Added on DB");
@@ -128,19 +134,17 @@ app.get("/api/verify-email", async (req, res) => {
       return res.status(400).json({ message: "Token expired..." });
     }
 
-    if(user.verificationToken && user.verifyTokenExpiry < new Date()){
+    if (user.verificationToken && user.verifyTokenExpiry < new Date()) {
       // user.verificationToken = undefined
       // user.verifyTokenExpiry = undefined
       // await user.save()
 
-      await user.deleteOne({_id: user._id})
+      await user.deleteOne({ _id: user._id });
 
       return res.status(400).json({
-        error: "Verification token expired, please register again....!"
-      })
+        error: "Verification token expired, please register again....!",
+      });
     }
-
-
 
     user.isVerified = true;
     user.verificationToken = undefined;
@@ -269,10 +273,10 @@ app.post("/api/reset-password", async (req, res) => {
 });
 
 function isAuthenticated(req, res, next) {
-  if (req.session.user) {
+  if (req.session.user || req.user) {  // accept both Google and manual login
     next();
   } else {
-    res.status(401).json({
+      res.status(401).json({
       error: "Not Authenticated",
     });
   }
@@ -280,11 +284,41 @@ function isAuthenticated(req, res, next) {
 
 app.get("/api/profile", isAuthenticated, (req, res) => {
   // console.log("Profile route requested ==", req.session.user);
-  res.json({
-    message: "This is a protected Route",
-    user: req.session.user,
-  });
+  let userData;
+  // coming from passport(Google)
+  if(req.user){
+     userData = {
+      id: req.user._id,
+      name: req.user.Name,
+      email: req.user.Email,
+      profile: req.user.ProfilePicture,
+      authType: "google"
+     }
+  }
+  // coming from manual login
+  else if(req.session.user){
+    userData = {
+      ...req.session.user,
+      authType: "email"
+    }
+  } else {
+    return res.status(401).json({error: "Not Authenticated!"})
+  }
+
+  return res.json({
+    message: "Got A Profile",
+    user: userData
+  })
+  // res.json({
+  //   message: "This is a protected Route",
+  //   user: req.session.user,
+  // });
 });
+
+// Logout api
+app.post('/api/logout', ()=> {
+  
+})
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
